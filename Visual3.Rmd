@@ -1,0 +1,42 @@
+```{r,echo=FALSE, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(plotly)
+
+nhl_injuries <- read_csv("NHLInjuries22-24.csv", show_col_types = FALSE)
+
+nhl_concussions <- nhl_injuries %>%
+  filter(season_label %in% c("2022-23", "2023-24", "2024-25"),
+    str_detect(coalesce(`Injury Type`, ""), regex("concuss", ignore_case = TRUE)),
+    !is.na(`Games Missed`)) %>%
+  mutate(season = factor(
+      season_label,
+      levels = c("2022-23", "2023-24", "2024-25"),
+      labels = c("2022–23", "2023–24", "2024–25")))
+
+nhl_boxplot <- ggplot(nhl_concussions, aes(x = season, y = `Games Missed`)) +
+  geom_boxplot(
+    width = 0.42,
+    fill = "grey",
+    color = "navy",
+    outlier.shape = NA) +
+  geom_point(
+    aes(text = paste0(
+      "Season: ", season,
+      "<br>Games missed: ", `Games Missed`)),
+    position = position_jitter(width = 0.15, height = 0, seed = 3280),
+    color = "navy",
+    alpha = 0.65,
+    size = 2.4) +
+  scale_y_continuous(breaks = seq(0, 80, by = 20)) +
+  coord_cartesian(ylim = c(0, 86)) +
+  labs(
+    title = "Median across the three NHL seasons",
+    x = NULL,
+    y = "Games missed") +
+  theme_minimal(base_size = 13) +
+  theme(
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank())
+
+ggplotly(nhl_boxplot, tooltip = "text")
+```

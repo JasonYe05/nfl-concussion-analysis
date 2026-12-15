@@ -1,0 +1,71 @@
+---
+title: "ShinyContest"
+author: "Jason Ye"
+date: "`r Sys.Date()`"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+# Write up & Explanation 
+My app goes into how estimated concussion episodes vary across different positions in the NFL through three seasons: 2022-23, 2023-24, and 2024-25 regular seasons only. The app allows you to see which positions have more estimated episodes and if that changes after taking appearances into consideration. One player appearances means that one player was recorded at least one snap on the field either offense, defense, or special teams. example could be, 40 players who participated in 10 games would contribute 400 appearances. 
+The formula I used to calculate the estimated episodes: 
+$$
+\frac{\text{Estimated concussion episodes}}{\text{Player-game appearances}}
+\times 1{,}000
+$$
+Here multiplying by 1,000 allows the positions to be on the same scale. Even if they have different participation totals. You don't necessarily need 1,000 actual appearances for this. And what I did to reduce repeats, the app takes consecutive weeks of concussions and counts that as one estimated episode. A gap more than one week starts a new episode.
+
+The app has a dropdown to select the season you want to explore, two choice selections between estimated counts and rates, a slider with minimum appearances, and a position dropdown. Switching between the counts and rates allows you to see how after taking appearances into consideration and how that can affect the ranks of the positions. The slider basically takes out any positions that has lower than the amount chosen. And in the comparison tab, you choose a position to reference and it recalculates each position from that reference. With positive being a higher count and rate and negative being a lower count and rate.
+
+I wanted to create an app that allows someone to be able to explore all data in one spot instead of having to have multiple graphs opened. This makes comparisons easy to read and understand without having you to calculated everything on your own. 
+
+Here is the link to the shiny app:  https://jasonye05.shinyapps.io/ShinyContest/
+
+How to use the app: Select one of the three seasons on the dropdown sidebar. Use the slider to adjust the minimum appearances if you want, then you can use rankings tab to see the positions in order. If you want to make a direct comparison with a certain position open the comparison tab and select the position you want to compare against the rest. Here you can also use the slider for minimum appearances. If you go too high you may have to lower the minimum appearances. There is also two other choices to select from you can select from the number of reports or reports per 1,000 appearances.
+
+```{r,echo = FALSE}
+knitr::include_app("https://jasonye05.shinyapps.io/ShinyContest/")
+```
+
+### AI help:
+ChatGPT assisted with:
+
+What I asked: Right now I have it set to where the app just counts each concussion as one episode. How do I get it to count, if, let's say, a concussion for a player lasts for two weeks, I only want that to count as one episode?
+
+What ChatGPT produced: 
+group_by(season, gsis_id) %>%
+arrange(week, .by_group = TRUE) %>%
+mutate(
+  new_episode = row_number() == 1 |
+    week > lag(week) + 1) %>%
+filter(new_episode)
+For example:
+Player’s concussion-listed weeks	Estimated episodes counted
+Weeks 4 and 5	1
+Weeks 4, 5, and 6	1
+Weeks 4, 5, and 10	2
+
+filter(new_episode) keeps only the first listing of each estimated episode.
+
+No calculation change is needed.
+
+Reflection: I had help here. I wanted to have back to back concussions to be labeled as one episode instead of two. I learned that str_detect() searches for text. I learned how to estimate an episode. It marks a players first concussion listing as a new episode. And if there's a gap in the previous episode and the new episode it counts as two. Which uses the lag(week) + 1 function. I haven't used lag in a long time so I forgot how that worked.
+
+
+What I asked: How do I get labels to change at the end of each bar?
+
+What ChatGPT produced: 
+Your labels already update when you change the season or measurement. These two pieces make that happen:
+value_label = if (input$measure == "rate") {
+  sprintf("%.1f", value)
+} else {
+  sprintf("%.0f", value)
+}
+This creates labels from the selected values: rates get one decimal place, and counts get none.
+geom_text(
+  aes(label = value_label),
+  hjust = -0.2,
+  size = 4)
+
+Reflection: After getting the data set to update when the inputs change. I wanted to show amount at the end of each bar and learned the %.f command it displays decimal places. I also learned that sprintf() function creates a char string and put variables into text template using something called a C-style placeholder. %s for strings, %f for floating numbers, %.1f for rounded one decimal place which is what I used. But there are so many other types of placeholder as well.

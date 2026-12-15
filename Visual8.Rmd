@@ -1,0 +1,92 @@
+
+
+
+```{r}
+library(tidyverse)
+library(gganimate)
+
+seasons <- c("2022-23", "2023-24", "2024-25")
+weeks <- 1:18
+
+nfl_injuries <- read_csv("NFLInjuries22-24.csv", show_col_types = FALSE)
+
+episode_starts <- nfl_injuries %>%
+  filter(
+    game_type == "REG",
+    season_label %in% seasons,
+    week %in% weeks,
+    !is.na(gsis_id),
+    gsis_id != "") %>%
+  filter(if_any(
+    c(
+      report_primary_injury, report_secondary_injury,
+      practice_primary_injury, practice_secondary_injury), 
+    ~ str_detect(coalesce(.x, ""), regex("concuss", ignore_case = TRUE)))) %>%
+  distinct(season_label, gsis_id, week) %>%
+  group_by(season_label, gsis_id) %>%
+  arrange(week, .by_group = TRUE) %>%
+  filter(row_number() == 1L | week > lag(week) + 1L) %>%
+  ungroup()
+
+weekly_totals <- episode_starts %>%
+  count(season_label, week, name = "new_episodes") %>%
+  complete(season_label = seasons, week = weeks, fill = list(new_episodes = 0L)) %>%
+  mutate(season_label = factor(season_label, levels = seasons)) %>%
+  group_by(season_label) %>%
+  arrange(week, .by_group = TRUE) %>%
+  mutate(cumulative_episodes = cumsum(new_episodes)) %>%
+  ungroup()
+
+grid_columns <- 10L
+grid_rows <- max(1L, ceiling(max(weekly_totals$cumulative_episodes) / grid_columns))
+grid_size <- grid_columns * grid_rows
+
+waffle_tiles <- weekly_totals %>%
+  uncount(grid_size, .id = "square") %>%
+  mutate(
+    column = (square - 1L) %% grid_columns + 1L,
+    row = grid_rows - (square - 1L) %/% grid_columns,
+    filled = square <= cumulative_episodes)
+
+weekly_waffle <- ggplot(waffle_tiles, aes(x = column, y = row)) +
+  geom_tile(aes(fill = filled), width = 0.88, height = 0.88) +
+  geom_text(
+    data = weekly_totals,
+    aes(
+      x = (grid_columns + 1) / 2,
+      y = grid_rows + 0.9,
+      label = paste(cumulative_episodes, "episodes")),
+    inherit.aes = FALSE,
+    color = "#08306B",
+    fontface = "bold",
+    size = 4) +
+  facet_wrap(~ season_label, nrow = 1) +
+  scale_fill_manual(
+    values = c("FALSE" = "#E7EEF5", "TRUE" = "#286090"),
+    guide = "none") +
+  scale_x_continuous(limits = c(0.5, grid_columns + 0.5)) +
+  scale_y_continuous(limits = c(0.5, grid_rows + 1.5)) +
+  coord_fixed() +
+  labs(
+    title = "Estimated NFL concussion episodes through Week {current_frame}") +
+  theme_void(base_size = 14) +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA),
+    plot.title = element_text(face = "bold", margin = margin(b = 5)),
+    plot.subtitle = element_text(margin = margin(b = 12)),
+    strip.text = element_text(face = "bold", margin = margin(b = 6)),
+    panel.spacing = grid::unit(1, "lines"),
+    plot.margin = margin(15, 15, 15, 15)) +
+  transition_manual(week)
+animate(
+  weekly_waffle,
+  nframes = length(weeks),
+  fps = 3,
+  end_pause = 6,
+  width = 850,
+  height = 500,
+  units = "px",
+  res = 96,
+  renderer = gifski_renderer())
+```
+

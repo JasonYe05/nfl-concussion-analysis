@@ -1,0 +1,94 @@
+```{r,echo=FALSE, message=FALSE, warning=FALSE}
+library(tidyverse)
+
+nfl <- read_csv("NFLInjuries22-24.csv", show_col_types = FALSE)
+seasons <- c("2022-23", "2023-24", "2024-25")
+
+nfl_listings <- nfl %>%
+  filter(
+    game_type == "REG",
+    season_label %in% seasons,
+    !is.na(gsis_id),
+    gsis_id != "",
+    !is.na(week)) %>%
+  filter(if_any(
+    c(
+      report_primary_injury,
+      report_secondary_injury,
+      practice_primary_injury,
+      practice_secondary_injury),
+    ~ str_detect(coalesce(.x, ""), regex("concuss", ignore_case = TRUE)))) %>%
+  distinct(season_label, gsis_id, week, .keep_all = TRUE)
+
+episodes <- nfl_listings %>%
+  group_by(season_label, gsis_id) %>%
+  arrange(week, .by_group = TRUE) %>%
+  mutate(
+    new_episode = row_number() == 1L | week > lag(week) + 1,
+    episode_id = cumsum(new_episode)) %>%
+  group_by(season_label, gsis_id, episode_id) %>%
+  summarise(
+    weeks_listed = n(),
+    position = first(position),
+    .groups = "drop") %>%
+  mutate(
+    duration = case_when(
+      weeks_listed == 1 ~ "1 week",
+      weeks_listed == 2 ~ "2 weeks",
+      TRUE ~ "3+ weeks"),
+    position_group = case_when(
+      position %in% c(
+        "QB", "RB", "HB", "FB", "WR", "TE", "C", "G", "OG", "T", "OT", "OL"
+      ) ~ "Offense",
+      position %in% c(
+        "DE", "DT", "NT", "DL", "LB", "ILB", "OLB", "MLB",
+        "CB", "DB", "S", "FS", "SS", "SAF"
+      ) ~ "Defense",
+      position %in% c("K", "P", "LS") ~ "Special teams",
+      TRUE ~ "Other / unknown"))
+
+duration_nodes <- c("1 week", "2 weeks", "3+ weeks")
+position_nodes <- c("Offense", "Defense", "Special teams", "Other / unknown")
+position_nodes <- position_nodes[position_nodes %in% episodes$position_group]
+
+node_labels <- c(seasons, duration_nodes, position_nodes)
+
+season_links <- episodes %>%
+  count(season_label, duration, name = "episodes") %>%
+  transmute(
+    source = match(season_label, node_labels) - 1L,
+    target = match(duration, node_labels) - 1L,
+    episodes)
+
+position_links <- episodes %>%
+  count(duration, position_group, name = "episodes") %>%
+  transmute(
+    source = match(duration, node_labels) - 1L,
+    target = match(position_group, node_labels) - 1L,
+    episodes)
+
+links <- bind_rows(season_links, position_links)
+
+plotly::plot_ly(
+  type = "sankey",
+  node = list(
+    label = node_labels,
+    pad = 20,
+    thickness = 18,
+    color = c(
+      rep("#286090", length(seasons)),
+      rep("#627789", length(duration_nodes)),
+      rep("#398477", length(position_nodes)))),
+  link = list(
+    source = links$source,
+    target = links$target,
+    value = links$episodes,
+    hovertemplate = paste0(
+      "%{source.label} → %{target.label}",
+      "<br>%{value} estimated episodes<extra></extra>"))) %>%
+  plotly::layout(
+    title = "NFL concussion episodes by season, weeks listed, and position group",
+    height = 500)
+```
+
+

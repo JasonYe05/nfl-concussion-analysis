@@ -1,0 +1,43 @@
+```{r,echo=FALSE, message=FALSE, warning=FALSE}
+library(tidyverse)
+
+nba <- read_csv("NBAInjuries22-24.csv", show_col_types = FALSE)
+
+seasons <- c("2022-23", "2023-24", "2024-25")
+
+nba_status <- nba %>%
+  filter(season_label %in% seasons,
+    str_detect(coalesce(REASON, ""), regex("concuss", ignore_case = TRUE))) %>%
+  mutate(season = factor(season_label, levels = seasons),
+    status = str_squish(coalesce(STATUS, "")),
+    status = if_else(status == "", "Not recorded", status)) %>%
+  count(season, status, name = "listings") %>%
+  complete(season, status, fill = list(listings = 0L)) %>%
+  group_by(season) %>%
+  mutate(share = listings / sum(listings)) %>%
+  ungroup() %>%
+  mutate(status = fct_reorder(status, listings, .fun = sum))
+
+ggplot(nba_status, aes(x = season, y = status)) +
+  geom_tile(aes(fill = share), color = "white", linewidth = 0.8) +
+  geom_text(aes(label = scales::percent(share, accuracy = 1),
+        color = share >= 0.5),
+    size = 4.5) +
+  scale_color_manual(values = c("FALSE" = "navy", "TRUE" = "white"),
+                     guide = "none") +
+  scale_fill_gradient(
+    low = "white",
+    high = "navy",
+    labels = scales::label_percent(),
+    limits = c(0, 1),
+    name = "Share of listings") +
+  scale_x_discrete(labels = c("2022–23", "2023–24", "2024–25")) +
+  labs(title = "Common NBA concussion status", 
+    x = NULL,
+    y = "Game-report status") +
+  theme_minimal(base_size = 13) +
+  theme(panel.grid = element_blank(),
+    legend.position = "right",
+    plot.caption = element_text(hjust = 0),
+    plot.background = element_rect(fill = "grey95", colour = NA))
+```
