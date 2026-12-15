@@ -1,0 +1,142 @@
+---
+title: "Project NFL"
+author: "Jason Ye"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    self_contained: true
+  pdf_document: default
+---
+
+# Sports Concussions: Comparing the NFL to Other Leagues
+If a player in the NFL is listed on the injury report with a concussion for three weeks straight, how many concussions does that count as? Injury reports gives us these three entries but they all describe the same injury. The counting decision matters when you want to compare the different seasons, positions, and leagues.
+
+In this project, I will explore concussion records across three sports: NFL, NBA, and NHL across the 2022-23 through 2024-2025 seasons. I want to start by comparing how regularly concussions appear across the leagues and what these records tell us. The NBA data shows how players were listed on the injury reports. The NHL data show how many games players missed. Each source that was used tells a different story.
+
+I will then focus on the NFL. With weekly injury reports and snap counts. These will help me answer a specific question: What is the position or positions that stand out once we account for how often a player appears in games? I grouped consecutive weeks with concussions into one episode, then compare positions using a estimated episodes per 1,000 appearances. In doing this it shows how the picture changes when accounting for playing time and repeated listings.
+
+## What shows in the league's records?
+<div class="tableauPlaceholder" id="viz-leagues" style="position: relative">
+  <object class="tableauViz" style="display: none">
+    <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F" />
+    <param name="embed_code_version" value="3" />
+    <param name="site_root" value="" />
+    <param name="name" value="ConcussionListingsbyLeagueandSeasons/Dashboard1" />
+    <param name="tabs" value="no" />
+    <param name="toolbar" value="yes" />
+  </object>
+</div>
+
+```{js tableau-leagues, echo=FALSE}
+(function () {
+  var placeholder = document.getElementById("viz-leagues");
+  var viz = placeholder.getElementsByTagName("object")[0];
+
+  viz.style.width = "100%";
+  viz.style.height = "850px";
+
+  var script = document.createElement("script");
+  script.src = "https://public.tableau.com/javascripts/api/viz_v1.js";
+  viz.parentNode.insertBefore(script, viz);
+})();
+```
+
+```{r echo=FALSE, out.width="100%"}
+knitr::include_graphics("Concussion_Listings.png")
+```
+Here's the link if tableau doesn't run: https://public.tableau.com/app/profile/jason.ye8580/viz/ConcussionListingsbyLeagueandSeasons/Dashboard1
+
+Looking at this grouped bar plot the NFL had the most concussion related reports in the all of the three season explored. The bars here count the records that have mentioned a concussion, however each source records injuries differently. For an NFL player who was on the report for three consecutive weeks that contributes to three listings. The chart just shows how often these concussions show up in the record, these repeat listings and differences in reporting limit what the total tells us about the risks of concussions across leagues.
+
+```{r child='Visual2.Rmd', echo=FALSE, message=FALSE, warning=FALSE}
+```
+
+The previous plot displayed how often a concussion appeared per league records. The heatmap here more closely looks at what the NBA reported about player availability. Player status being "Out" was the most common in all of the three seasons. "Out" accounted for 66% in 2022-23, 77% in 2023-24, and 78% in 2024-25. Here the same player is able to appear on multiple reports, so the percentages shown are based on listings. The next chart will take a look at the NHL, where the data there will show how many games players miss due to injury.
+
+```{r child='Visual3.Rmd', echo=FALSE, message=FALSE, warning=FALSE}
+```
+
+NHL records showed how many games players missed due to injuries. From the three seasons each had 20-26 entries. The median went from 9.5 games in 2022-23 to 7 in 2023-24 and 4 in 2024-25. Some of the entries were way above the median. The first two seasons had outliers in the 80s. The most missed games in 2024-25 was 16.  The reason for the outliers in the 80s was because a player sustained a concussion at the end of a of a previous season, and didn't play at all the next season then retired. So the outliers represent absence in a full season. And that can be explained by an injury in a earlier season. So median is best used to describe the amount of games a player in the NHL misses.
+
+## How long did a player in the NFL stay on the concussion report? 
+```{r child='Visual4.Rmd', echo=FALSE, message=FALSE, warning=FALSE}
+```
+
+Players in the NFL can appear on the injury report for weeks in a row. I have grouped consecutive concussions listings for same player into a estimated episode. An example could be if a player was in weeks 3 to 7, those listings would count as one episode in the 3+ weeks category. The Sankey diagram here connects, the season, weeks listed, and position. The wider the ribbon the more estimated episode it represents.
+
+
+## Which NFL team had the most concussions listings?
+```{r,echo = FALSE}
+knitr::include_app("https://jasonye05.shinyapps.io/ShinyProject2/")
+```
+Here's the link if the app doesn't run: https://jasonye05.shinyapps.io/ShinyProject2/
+
+In this tree map you can see the distribution of concussion listings across the teams in the NFL. Each rectangle is a team. The larger the rectangle the more listing the team had during the selected season. You can hover over the tiles to see the counts and percentages. Also the darker the blue indicates more listings. For this plot if a player was listed for multiple weeks they contribute multiple times, so the plot show how often a player appeared on the injury report.
+
+## Which position in the NFL stands out the most when we take appearances into consideration?
+<div class="tableauPlaceholder" id="viz-positions" style="position: relative">
+  <object class="tableauViz" style="display: none">
+    <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F" />
+    <param name="embed_code_version" value="3" />
+    <param name="site_root" value="" />
+    <param name="name" value="EstimatedConcussionsintheNFLbyEpisodesandPlayerAppearancesbyPosition/EstimatedConcussionsintheNFLbyEpisodesandPlayerAppearancesbyPosition" />
+    <param name="tabs" value="no" />
+    <param name="toolbar" value="yes" />
+  </object>
+</div>
+
+```{js tableau-positions, echo=FALSE}
+(function () {
+  var placeholder = document.getElementById("viz-positions");
+  var viz = placeholder.getElementsByTagName("object")[0];
+
+  viz.style.width = "100%";
+  viz.style.height = "850px";
+
+  var script = document.createElement("script");
+  script.src = "https://public.tableau.com/javascripts/api/viz_v1.js";
+  viz.parentNode.insertBefore(script, viz);
+})();
+```
+
+```{r, echo=FALSE, out.width="100%"}
+knitr::include_graphics("Estimated_Concussions.png")
+```
+Here's the link if tableau doesn't run: https://public.tableau.com/app/profile/jason.ye8580/viz/EstimatedConcussionsintheNFLbyEpisodesandPlayerAppearancesbyPosition/EstimatedConcussionsintheNFLbyEpisodesandPlayerAppearancesbyPosition
+
+In this scatter plot each dot is an NFL position across the three seasons. The x-axis is the player game appearances. Say a player like a quarterback who takes 60 snaps in a game contributes one appearance, and a backup who takes a snap adds another. So the 2,000 appearances here does make sense due to the fact most teams start one quarterback a game, comparing this to multiple offensive lineman in each game. There are five offensive lineman in a formation sometimes even more if the team decides to play more than five. The y-axis here counts estimated concussion episodes. Grouping the consecutive weeks in which the same player was listed. 
+
+
+```{r,echo = FALSE}
+knitr::include_app("https://jasonye05.shinyapps.io/ShinyContest/")
+```
+Here's the link if the app doesn't run:  https://jasonye05.shinyapps.io/ShinyContest/
+
+This app allows you to compare episodes of concussions across the different positions in the NFL through the three seasons. You are able to switch between the total estimated episodes and estimated episodes per 1,000 player appearances. In doing so you can watch the positions change ranks after taking player appearances into consideration.
+
+Here I also did consecutive weeks of concussions as one estimated episode. If there was a gap week between the listings it starts a new episode. The player appearances means: if a player played a snap on offense, defense, or  special teams in a game. An example is: if 40 players each appeared in 10 games, that contributes to 400 appearances. 
+
+The formula I used to calculate the estimated episodes: 
+
+$$
+\frac{\text{Estimated concussion episodes}}{\text{Player-game appearances}}
+\times 1{,}000
+$$
+
+Here multiplying by 1,000 allows the positions to be on the same scale. Even if they have different participation totals. You don't necessarily need 1,000 actual appearances for this. And what I did to reduce repeats, the app takes consecutive weeks of concussions and counts that as one estimated episode. A gap more than one week starts a new episode.
+
+How to use the app: Select one of the three seasons on the dropdown sidebar. Use the slider to adjust the minimum appearances if you want, then you can use rankings tab to see the positions in order. If you want to make a direct comparison with a certain position open the comparison tab and select the position you want to compare against the rest. Here you can also use the slider for minimum appearances. If you go too high you may have to lower the minimum appearances. There is also two other choices to select from you can select from the number of reports or reports per 1,000 appearances.
+
+## When do differences between the NFL seasons emerge?
+```{r child='Visual8.Rmd', echo=FALSE, message=FALSE, warning=FALSE}
+```
+
+The earlier visuals compared the NFL positions and season totals. This animated plot shows the estimated episodes week by week. You can see that each season starts and ends at roughly the same spot. Following the boxes you can see that concussion episodes are piled up at a similar rate throughout  all the seasons. You are also able to compare the totals and see if there's any one season that pulls away from the other.
+
+## Conclusion
+
+One player who can appear on the injury report three consecutive weeks adds three different listing to the records. But in my NFL analysis, I made consecutive listings into episodes. Across the three seasons of the NFL, after grouping repeated listings the total of 773 listed players reduced to 464 estimated episodes. The animated plot really showed how similar of a pace there was across the board.
+
+In the NFL, the ranking of positions changed after going from episode counts to estimated episodes per 1,000 player appearances. Some positions may have higher episode counts because the players appear in more games. Taking appearances into consideration allows us to compare the positions on a similar scale.
+
+Overall, there was no surprise that the NFL led with the most concussion listings in each of the three seasons studied. The NBA records showed the players' availability, and the NHL showed how many games a player missed. Due to the fact that the sources recorded different information, the league totals described how regularly concussions appeared in the records. If I were to do this project all over again I would try to find a better way to count episodes and measure participation in all three leagues.
